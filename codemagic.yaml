@@ -1,11 +1,14 @@
 workflows:
-  ios-simulator-build:
-    name: KMP iOS Simulator Build
+  kmp-android-ios-build:
+    name: KMP Android & iOS Simulator Build
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: latest
     scripts:
+      - name: Build Android Debug APK
+        script: |
+          ./gradlew :app:assembleDebug --no-daemon
       - name: Build iOS Simulator App
         script: |
           cd iosApp
@@ -17,4 +20,5 @@ workflows:
             CODE_SIGNING_ALLOWED=NO \
             ENABLE_USER_SCRIPT_SANDBOXING=NO
     artifacts:
+      - app/build/outputs/apk/debug/*.apk
       - iosApp/build/**/*.app
