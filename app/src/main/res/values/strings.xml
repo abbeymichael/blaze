@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Blaze</string>
+    <string name="tagline">Values before looks. Calm, intentional matchmaking for Ghana.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="lock_profile_cta">Lock my profile</string>
+    <string name="close_match_cta">Close this match</string>
+    <string name="report_cta">Report</string>
+    <string name="live_selfie_title">Live Selfie Check</string>
+    <string name="live_selfie_subtitle">Front camera only · Checked on your device</string>
+    <string name="live_selfie_capture_cd">Capture live selfie</string>
+    <string name="live_selfie_close_cd">Close selfie camera</string>
+    <string name="live_selfie_validated_badge">On-device selfie check passed · Face &amp; eyes verified</string>
+</resources>

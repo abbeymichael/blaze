@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private MatchLock account, phone/age/selfie verification state, onboarding answers, and profile lock metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner" },
+        "phoneNumber": { "type": "string", "description": "Verified Ghanaian phone number" },
+        "phoneVerified": { "type": "boolean" },
+        "ageConfirmed": { "type": "boolean" },
+        "underageBlocked": { "type": "boolean" },
+        "selfieStatus": {
+          "type": "string",
+          "enum": ["NOT_SUBMITTED", "PENDING_REVIEW", "APPROVED", "REJECTED"]
+        },
+        "selfieRejectionReason": { "type": "string" },
+        "profileLocked": { "type": "boolean" },
+        "lifetimeResetUsed": { "type": "boolean" },
+        "suspended": { "type": "boolean" },
+        "suspensionReason": { "type": "string" },
+        "wizardStep": { "type": "integer" },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["", "WOMAN", "MAN"] },
+        "interestedIn": { "type": "string", "enum": ["", "MAN", "WOMAN"] },
+        "neighborhood": { "type": "string" },
+        "faithPractice": { "type": "string" },
+        "faithHardFilter": { "type": "boolean" },
+        "childrenView": { "type": "string" },
+        "childrenHardFilter": { "type": "boolean" },
+        "familyInvolvement": { "type": "string" },
+        "fiveYearGoal": { "type": "string" },
+        "lifestyleRhythm": { "type": "string" },
+        "habits": { "type": "string" },
+        "relationshipExpectation": { "type": "string" },
+        "dealbreaker": { "type": "string" },
+        "bodyTypeText": { "type": "string" },
+        "priorityTopics": { "type": "array" },
+        "hiddenPhotoUri": { "type": "string" },
+        "cohortName": { "type": "string" },
+        "cohortWaitlisted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "phoneVerified",
+        "ageConfirmed",
+        "underageBlocked",
+        "selfieStatus",
+        "profileLocked",
+        "lifetimeResetUsed",
+        "suspended",
+        "wizardStep",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BatchProfile": {
+      "title": "BatchProfile",
+      "description": "Text-only curated compatibility candidate shown in a finite batch before matching.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "candidateCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["MAN", "WOMAN"] },
+        "neighborhood": { "type": "string" },
+        "faithPractice": { "type": "string" },
+        "childrenView": { "type": "string" },
+        "familyInvolvement": { "type": "string" },
+        "fiveYearGoal": { "type": "string" },
+        "lifestyleRhythm": { "type": "string" },
+        "habits": { "type": "string" },
+        "relationshipExpectation": { "type": "string" },
+        "bodyTypeText": { "type": "string" },
+        "fitReason": { "type": "string" },
+        "compatibilityScore": { "type": "integer" },
+        "batchCycle": { "type": "string" },
+        "decision": { "type": "string", "enum": ["PENDING", "INTERESTED", "PASSED"] },
+        "reciprocates": { "type": "boolean" },
+        "portraitKey": { "type": "string" },
+        "sharedGround": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "candidateCode",
+        "displayName",
+        "age",
+        "gender",
+        "neighborhood",
+        "faithPractice",
+        "childrenView",
+        "familyInvolvement",
+        "fiveYearGoal",
+        "lifestyleRhythm",
+        "habits",
+        "relationshipExpectation",
+        "bodyTypeText",
+        "fitReason",
+        "compatibilityScore",
+        "batchCycle",
+        "decision",
+        "reciprocates",
+        "portraitKey",
+        "sharedGround",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Mutual match unlocking photos, in-app chat, optional contact sharing, and clean closure.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "candidateCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "age": { "type": "integer" },
+        "neighborhood": { "type": "string" },
+        "portraitKey": { "type": "string" },
+        "compatibilityScore": { "type": "integer" },
+        "sharedGround": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "CLOSURE_REQUESTED_BY_ME", "CLOSURE_REQUESTED_BY_THEM", "CLOSED"]
+        },
+        "contactSharedByMe": { "type": "boolean" },
+        "sharedPhoneNumber": { "type": "string" },
+        "theirSharedPhone": { "type": "string" },
+        "revealSeen": { "type": "boolean" },
+        "closureTipMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "candidateCode",
+        "displayName",
+        "age",
+        "neighborhood",
+        "portraitKey",
+        "compatibilityScore",
+        "sharedGround",
+        "status",
+        "contactSharedByMe",
+        "revealSeen",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "In-app chat message inside a mutual match, permanently deleted on closure.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["ME", "PARTNER"] },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "matchId", "senderRole", "body", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Immutable safety and moderation report with zero-tolerance auto-suspension metadata.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetCode": { "type": "string" },
+        "targetDisplayName": { "type": "string" },
+        "surface": { "type": "string", "enum": ["BATCH_PROFILE", "MATCH", "CHAT"] },
+        "category": {
+          "type": "string",
+          "enum": [
+            "THREATS_OR_INTIMIDATION",
+            "HATE_SPEECH",
+            "UNDER_18_SUSPECTED",
+            "HARASSMENT",
+            "FAKE_PROFILE",
+            "UNSOLICITED_SEXUAL_CONTENT",
+            "SCAM_OR_MONEY_REQUEST"
+          ]
+        },
+        "details": { "type": "string" },
+        "zeroToleranceTriggered": { "type": "boolean" },
+        "moderationStatus": {
+          "type": "string",
+          "enum": ["AUTO_SUSPENDED_PENDING_REVIEW", "QUEUED_FOR_REVIEW"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reporterUid",
+        "targetCode",
+        "targetDisplayName",
+        "surface",
+        "category",
+        "zeroToleranceTriggered",
+        "moderationStatus",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-isolated user account, verification status, and profile preferences."
+    },
+    "/users/{userId}/batchProfiles/{candidateId}": {
+      "schema": { "$ref": "#/entities/BatchProfile" },
+      "description": "Text-only curated candidates in the user's current finite batch."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Mutual matches with photo reveal, optional contact sharing, and closure state."
+    },
+    "/users/{userId}/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "In-app chat messages inside a match; permanently deleted upon closure."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Safety reports submitted by authenticated users."
+    }
+  }
+}

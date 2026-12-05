@@ -1,0 +1,6 @@
+{
+  "name": "MatchLock",
+  "description": "Values-first matchmaking for Ghana with text-only curated batches, locked profiles, selfie verification, mutual photo reveals, and clean match closure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

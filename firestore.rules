@@ -1,0 +1,328 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.phoneVerified is bool &&
+             data.ageConfirmed is bool &&
+             data.underageBlocked is bool &&
+             data.selfieStatus in ['NOT_SUBMITTED', 'PENDING_REVIEW', 'APPROVED', 'REJECTED'] &&
+             data.profileLocked is bool &&
+             data.lifetimeResetUsed is bool &&
+             data.suspended is bool &&
+             data.wizardStep is int && data.wizardStep >= 0 && data.wizardStep <= 10 &&
+             isOptionalString(data, 'phoneNumber', 24) &&
+             isOptionalString(data, 'selfieRejectionReason', 200) &&
+             isOptionalString(data, 'suspensionReason', 200) &&
+             isOptionalString(data, 'displayName', 40) &&
+             (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 120)) &&
+             (!('gender' in data) || data.gender in ['', 'WOMAN', 'MAN']) &&
+             (!('interestedIn' in data) || data.interestedIn in ['', 'MAN', 'WOMAN']) &&
+             isOptionalString(data, 'neighborhood', 60) &&
+             isOptionalString(data, 'faithPractice', 60) &&
+             (!('faithHardFilter' in data) || data.faithHardFilter is bool) &&
+             isOptionalString(data, 'childrenView', 60) &&
+             (!('childrenHardFilter' in data) || data.childrenHardFilter is bool) &&
+             isOptionalString(data, 'familyInvolvement', 60) &&
+             isOptionalString(data, 'fiveYearGoal', 120) &&
+             isOptionalString(data, 'lifestyleRhythm', 120) &&
+             isOptionalString(data, 'habits', 80) &&
+             isOptionalString(data, 'relationshipExpectation', 120) &&
+             isOptionalString(data, 'dealbreaker', 180) &&
+             isOptionalString(data, 'bodyTypeText', 60) &&
+             (!('priorityTopics' in data) || (
+               data.priorityTopics is list &&
+               data.priorityTopics.size() <= 3 &&
+               (data.priorityTopics.size() == 0 || data.priorityTopics[0] is string)
+             )) &&
+             isOptionalString(data, 'hiddenPhotoUri', 500) &&
+             isOptionalString(data, 'cohortName', 60) &&
+             (!('cohortWaitlisted' in data) || data.cohortWaitlisted is bool) &&
+             (!data.profileLocked || (data.ageConfirmed && !data.underageBlocked && ('age' in data) && data.age >= 18)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBatchProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.candidateCode is string && data.candidateCode.size() >= 1 && data.candidateCode.size() <= 64 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.age is int && data.age >= 18 && data.age <= 100 &&
+             data.gender in ['MAN', 'WOMAN'] &&
+             data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 60 &&
+             data.faithPractice is string && data.faithPractice.size() >= 1 && data.faithPractice.size() <= 60 &&
+             data.childrenView is string && data.childrenView.size() >= 1 && data.childrenView.size() <= 60 &&
+             data.familyInvolvement is string && data.familyInvolvement.size() >= 1 && data.familyInvolvement.size() <= 60 &&
+             data.fiveYearGoal is string && data.fiveYearGoal.size() >= 1 && data.fiveYearGoal.size() <= 120 &&
+             data.lifestyleRhythm is string && data.lifestyleRhythm.size() >= 1 && data.lifestyleRhythm.size() <= 120 &&
+             data.habits is string && data.habits.size() >= 1 && data.habits.size() <= 80 &&
+             data.relationshipExpectation is string && data.relationshipExpectation.size() >= 1 && data.relationshipExpectation.size() <= 120 &&
+             data.bodyTypeText is string && data.bodyTypeText.size() >= 1 && data.bodyTypeText.size() <= 60 &&
+             data.fitReason is string && data.fitReason.size() >= 1 && data.fitReason.size() <= 240 &&
+             data.compatibilityScore is int && data.compatibilityScore >= 0 && data.compatibilityScore <= 100 &&
+             data.batchCycle is string && data.batchCycle.size() >= 1 && data.batchCycle.size() <= 40 &&
+             data.decision in ['PENDING', 'INTERESTED', 'PASSED'] &&
+             data.reciprocates is bool &&
+             data.portraitKey is string && data.portraitKey.size() >= 1 && data.portraitKey.size() <= 40 &&
+             data.sharedGround is string && data.sharedGround.size() >= 1 && data.sharedGround.size() <= 240 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatchRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.candidateCode is string && data.candidateCode.size() >= 1 && data.candidateCode.size() <= 64 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.age is int && data.age >= 18 && data.age <= 100 &&
+             data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 60 &&
+             data.portraitKey is string && data.portraitKey.size() >= 1 && data.portraitKey.size() <= 40 &&
+             data.compatibilityScore is int && data.compatibilityScore >= 0 && data.compatibilityScore <= 100 &&
+             data.sharedGround is string && data.sharedGround.size() >= 1 && data.sharedGround.size() <= 240 &&
+             data.status in ['ACTIVE', 'CLOSURE_REQUESTED_BY_ME', 'CLOSURE_REQUESTED_BY_THEM', 'CLOSED'] &&
+             data.contactSharedByMe is bool &&
+             isOptionalString(data, 'sharedPhoneNumber', 24) &&
+             isOptionalString(data, 'theirSharedPhone', 24) &&
+             data.revealSeen is bool &&
+             isOptionalString(data, 'closureTipMessage', 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.matchId is string && data.matchId.size() >= 1 && data.matchId.size() <= 128 &&
+             data.senderRole in ['ME', 'PARTNER'] &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSafetyReport(data) {
+      return data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.targetCode is string && data.targetCode.size() >= 1 && data.targetCode.size() <= 64 &&
+             data.targetDisplayName is string && data.targetDisplayName.size() >= 1 && data.targetDisplayName.size() <= 60 &&
+             data.surface in ['BATCH_PROFILE', 'MATCH', 'CHAT'] &&
+             data.category in [
+               'THREATS_OR_INTIMIDATION',
+               'HATE_SPEECH',
+               'UNDER_18_SUSPECTED',
+               'HARASSMENT',
+               'FAKE_PROFILE',
+               'UNSOLICITED_SEXUAL_CONTENT',
+               'SCAM_OR_MONEY_REQUEST'
+             ] &&
+             isOptionalString(data, 'details', 400) &&
+             data.zeroToleranceTriggered is bool &&
+             data.moderationStatus in ['AUTO_SUSPENDED_PENDING_REVIEW', 'QUEUED_FOR_REVIEW'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. User Account & Private Profile (Strictly PII-isolated to owner)
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'phoneVerified', 'ageConfirmed', 'underageBlocked',
+                         'selfieStatus', 'profileLocked', 'lifetimeResetUsed', 'suspended',
+                         'wizardStep', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'phoneNumber', 'phoneVerified', 'ageConfirmed', 'underageBlocked',
+                         'selfieStatus', 'selfieRejectionReason', 'profileLocked', 'lifetimeResetUsed',
+                         'suspended', 'suspensionReason', 'wizardStep', 'displayName', 'age',
+                         'gender', 'interestedIn', 'neighborhood', 'faithPractice', 'faithHardFilter',
+                         'childrenView', 'childrenHardFilter', 'familyInvolvement', 'fiveYearGoal',
+                         'lifestyleRhythm', 'habits', 'relationshipExpectation', 'dealbreaker',
+                         'bodyTypeText', 'priorityTopics', 'hiddenPhotoUri', 'cohortName',
+                         'cohortWaitlisted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserAccount(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       // Underage exclusion is permanent; lifetime reset cannot be un-used
+                       (!existing().underageBlocked || incoming().underageBlocked == true) &&
+                       (!existing().lifetimeResetUsed || incoming().lifetimeResetUsed == true) &&
+                       (
+                         // Action A: Underage block
+                         (incoming().underageBlocked == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['phoneNumber', 'ageConfirmed', 'underageBlocked', 'updatedAt'])) ||
+                         // Action B: Phone & 18+ verification
+                         (!existing().underageBlocked &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['phoneNumber', 'phoneVerified', 'ageConfirmed', 'updatedAt'])) ||
+                         // Action C: Selfie verification submission / status update
+                         (!existing().underageBlocked &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['selfieStatus', 'selfieRejectionReason', 'updatedAt'])) ||
+                         // Action D: Onboarding wizard draft & profile locking (only allowed while unlocked)
+                         (!existing().underageBlocked && !existing().profileLocked &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'wizardStep', 'displayName', 'age', 'gender', 'interestedIn',
+                            'neighborhood', 'faithPractice', 'faithHardFilter', 'childrenView',
+                            'childrenHardFilter', 'familyInvolvement', 'fiveYearGoal', 'lifestyleRhythm',
+                            'habits', 'relationshipExpectation', 'dealbreaker', 'bodyTypeText',
+                            'priorityTopics', 'hiddenPhotoUri', 'cohortName', 'cohortWaitlisted',
+                            'profileLocked', 'updatedAt'
+                          ])) ||
+                         // Action E: One-time lifetime reset (transitions locked -> unlocked, marks lifetimeResetUsed = true)
+                         (existing().profileLocked && !existing().lifetimeResetUsed &&
+                          incoming().profileLocked == false && incoming().lifetimeResetUsed == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'profileLocked', 'lifetimeResetUsed', 'wizardStep', 'selfieStatus', 'updatedAt'
+                          ])) ||
+                         // Action F: Hidden photo update or cohort waitlist update
+                         (!existing().underageBlocked &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['hiddenPhotoUri', 'cohortWaitlisted', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Curated Batch Profiles (Text-only; owner-scoped subcollection)
+      match /batchProfiles/{candidateId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(candidateId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'candidateCode', 'displayName', 'age', 'gender',
+                           'neighborhood', 'faithPractice', 'childrenView', 'familyInvolvement',
+                           'fiveYearGoal', 'lifestyleRhythm', 'habits', 'relationshipExpectation',
+                           'bodyTypeText', 'fitReason', 'compatibilityScore', 'batchCycle',
+                           'decision', 'reciprocates', 'portraitKey', 'sharedGround',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'candidateCode', 'displayName', 'age', 'gender',
+                           'neighborhood', 'faithPractice', 'childrenView', 'familyInvolvement',
+                           'fiveYearGoal', 'lifestyleRhythm', 'habits', 'relationshipExpectation',
+                           'bodyTypeText', 'fitReason', 'compatibilityScore', 'batchCycle',
+                           'decision', 'reciprocates', 'portraitKey', 'sharedGround',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBatchProfile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(candidateId) &&
+                         isValidBatchProfile(incoming()) &&
+                         existing().decision == 'PENDING' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['decision', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(candidateId);
+      }
+
+      // 3. Mutual Matches (Unlocks photo reveal, chat, optional contact sharing, and clean closure)
+      match /matches/{matchId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'candidateCode', 'displayName', 'age', 'neighborhood',
+                           'portraitKey', 'compatibilityScore', 'sharedGround', 'status',
+                           'contactSharedByMe', 'revealSeen', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'candidateCode', 'displayName', 'age', 'neighborhood',
+                           'portraitKey', 'compatibilityScore', 'sharedGround', 'status',
+                           'contactSharedByMe', 'sharedPhoneNumber', 'theirSharedPhone',
+                           'revealSeen', 'closureTipMessage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMatchRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         isValidMatchRecord(incoming()) &&
+                         existing().status != 'CLOSED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'contactSharedByMe', 'sharedPhoneNumber', 'theirSharedPhone',
+                           'revealSeen', 'closureTipMessage', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(matchId);
+
+        // 4. Match Chat Messages (Immutable messages, permanently deleted on match closure)
+        match /messages/{messageId} {
+          allow get, list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(matchId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == userId &&
+                           incoming().matchId == matchId &&
+                           incoming().keys().hasAll(['userId', 'matchId', 'senderRole', 'body', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'matchId', 'senderRole', 'body', 'createdAt']) &&
+                           isValidChatMessage(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/matches/$(matchId));
+
+          allow update: if false;
+
+          allow delete: if isOwner(userId) && isValidId(matchId) && isValidId(messageId);
+        }
+      }
+    }
+
+    // 5. Safety & Moderation Reports (Top-level owner-scoped read, immutable create)
+    match /reports/{reportId} {
+      allow get, list: if isSignedIn() && existing().reporterUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'reporterUid', 'targetCode', 'targetDisplayName', 'surface',
+                         'category', 'zeroToleranceTriggered', 'moderationStatus', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'reporterUid', 'targetCode', 'targetDisplayName', 'surface',
+                         'category', 'details', 'zeroToleranceTriggered', 'moderationStatus', 'createdAt'
+                       ]) &&
+                       isValidSafetyReport(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}
