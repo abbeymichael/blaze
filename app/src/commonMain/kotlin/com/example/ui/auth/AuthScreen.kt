@@ -347,7 +347,7 @@ fun AuthScreen(
                             }
                             isLoading = false
                             result.onFailure { err ->
-                                errorMessage = err.localizedMessage ?: "Authentication failed."
+                                errorMessage = err.message ?: "Authentication failed."
                             }
                         }
                     },
