@@ -8,7 +8,7 @@ workflows:
     scripts:
       - name: Build Android Debug APK
         script: |
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :androidApp:assembleDebug --no-daemon
       - name: Build iOS Simulator App
         script: |
           cd iosApp
@@ -25,5 +25,5 @@ workflows:
           cd build/Debug-iphonesimulator
           zip -r ../Blaze-ios-simulator.app.zip *.app
     artifacts:
-      - app/build/outputs/apk/debug/*.apk
+      - androidApp/build/outputs/apk/debug/*.apk
       - iosApp/build/*.zip

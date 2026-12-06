@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "Blaze"
 
 include(":app")
+include(":androidApp")

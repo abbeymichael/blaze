@@ -1,31 +1,45 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
-  alias(libs.plugins.android.application)
+  alias(libs.plugins.android.kotlin.multiplatform.library)
   alias(libs.plugins.compose.multiplatform)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.androidx.room)
-  alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
 }
 
+val enableIosTargets =
+  org.gradle.internal.os.OperatingSystem.current().isMacOsX ||
+    (findProperty("enableIos")?.toString()?.toBoolean() == true)
+
 kotlin {
-  androidTarget {
+  android {
+    namespace = "com.blaze.app"
+    compileSdk = 36
+    minSdk = 24
+
     compilerOptions {
       jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
+
+    androidResources {
+      enable = true
+    }
+
+    withHostTest {
+      isIncludeAndroidResources = true
+    }
   }
 
-  listOf(
-    iosArm64(),
-    iosSimulatorArm64()
-  ).forEach { iosTarget ->
-    iosTarget.binaries.framework {
-      baseName = "ComposeApp"
-      isStatic = true
+  if (enableIosTargets) {
+    listOf(
+      iosArm64(),
+      iosSimulatorArm64()
+    ).forEach { iosTarget ->
+      iosTarget.binaries.framework {
+        baseName = "ComposeApp"
+        isStatic = true
+      }
     }
   }
 
@@ -59,6 +73,16 @@ kotlin {
       implementation(libs.kotlinx.coroutines.core)
     }
 
+    androidMain {
+      resources.srcDir(
+        tasks.register<Sync>("syncAndroidMainComposeResources") {
+          dependsOn("prepareComposeResourcesTaskForCommonMain")
+          from(layout.buildDirectory.dir("generated/compose/resourceGenerator/preparedResources/commonMain/composeResources"))
+          into(layout.buildDirectory.dir("generated/compose/androidResources/composeResources/blaze.app.generated.resources"))
+        }.map { layout.buildDirectory.dir("generated/compose/androidResources") }
+      )
+    }
+
     androidMain.dependencies {
       implementation(libs.ktor.client.okhttp)
       implementation(libs.kotlinx.coroutines.android)
@@ -74,18 +98,15 @@ kotlin {
       implementation(libs.firebase.auth)
       implementation(libs.firebase.database)
       implementation(libs.firebase.messaging)
-      implementation(libs.okhttp)
-      implementation(libs.logging.interceptor)
-      implementation(libs.retrofit)
-      implementation(libs.converter.moshi)
-      implementation(libs.moshi.kotlin)
       implementation(libs.androidx.core.ktx)
       implementation(libs.androidx.room.ktx)
       implementation(libs.androidx.datastore.preferences)
     }
 
-    iosMain.dependencies {
-      implementation(libs.ktor.client.darwin)
+    if (enableIosTargets) {
+      iosMain.dependencies {
+        implementation(libs.ktor.client.darwin)
+      }
     }
 
     commonTest.dependencies {
@@ -93,7 +114,7 @@ kotlin {
       implementation(libs.kotlinx.coroutines.test)
     }
 
-    androidUnitTest.dependencies {
+    getByName("androidHostTest").dependencies {
       implementation(libs.androidx.compose.ui.test.junit4)
       implementation(libs.androidx.core)
       implementation(libs.androidx.junit)
@@ -103,92 +124,14 @@ kotlin {
   }
 }
 
-android {
-  namespace = "com.blaze.app"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
-
-  defaultConfig {
-    applicationId = "com.blaze.app"
-    minSdk = 24
-    targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
-
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
-
-  sourceSets {
-    getByName("main") {
-      java.setSrcDirs(emptyList<String>())
-      manifest.srcFile("src/main/AndroidManifest.xml")
-      res.srcDirs("src/main/res")
-    }
-    getByName("test") {
-      java.setSrcDirs(emptyList<String>())
-    }
-  }
-
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
-    }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
-    }
-  }
-
-  buildTypes {
-    release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
-    }
-    debug {
-      val customDebugKeystore = file("${rootDir}/debug.keystore")
-      signingConfig = if (customDebugKeystore.exists()) {
-        signingConfigs.getByName("debugConfig")
-      } else {
-        signingConfigs.getByName("debug")
-      }
-    }
-  }
-  compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
-  }
-  buildFeatures {
-    compose = true
-    buildConfig = true
-  }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
-  dependenciesInfo {
-    includeInApk = false
-    includeInBundle = true
-  }
-}
-
 room {
   schemaDirectory("$projectDir/schemas")
 }
 
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
-
 dependencies {
   add("kspAndroid", libs.androidx.room.compiler)
-  add("kspIosArm64", libs.androidx.room.compiler)
-  add("kspIosSimulatorArm64", libs.androidx.room.compiler)
+  if (enableIosTargets) {
+    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
+  }
 }
